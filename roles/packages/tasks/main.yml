@@ -1,3 +1,11 @@
+---
+
+- name: Update DNF
+  dnf:
+    name: "*"
+    state: latest
+    update_cache: yes
+
 - name: Instalar pacotes essenciais
   package:
     name:
@@ -9,6 +17,7 @@
       - ansible
       - fail2ban
       - iftop
+      - iotop
       - figlet
       - gopass
       - keepassxc
