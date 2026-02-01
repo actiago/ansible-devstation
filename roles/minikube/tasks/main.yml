@@ -1,0 +1,66 @@
+---
+- name: Adicionar repositório do Kubernetes
+  become: true
+  copy:
+    dest: /etc/yum.repos.d/kubernetes.repo
+    content: |
+      [kubernetes]
+      name=Kubernetes
+      baseurl=https://pkgs.k8s.io/core:/stable:/v1.30/rpm/
+      enabled=1
+      gpgcheck=1
+      gpgkey=https://pkgs.k8s.io/core:/stable:/v1.30/rpm/repodata/repomd.xml.key
+
+- name: Instalar kubectl
+  become: true
+  package:
+    name: kubectl
+    state: present
+
+- name: Verificar suporte a virtualização
+  command: grep -E 'vmx|svm' /proc/cpuinfo
+  register: virt_check
+  failed_when: virt_check.rc != 0
+  changed_when: false
+
+- name: Instalar dependências básicas
+  package:
+    name:
+      - curl
+      - podman
+      - cri-o
+    state: present
+
+- name: Baixar binário do Minikube
+  get_url:
+    url: "https://github.com/kubernetes/minikube/releases/{{ minikube_version }}/download/minikube-linux-amd64"
+    dest: "/tmp/minikube-linux-amd64"
+    mode: "0755"
+
+- name: Instalar Minikube
+  become: true
+  command: install /tmp/minikube-linux-amd64 /usr/local/bin/minikube
+  args:
+    removes: /tmp/minikube-linux-amd64
+
+- name: Configurar Minikube como rootless (se habilitado)
+  command: minikube config set rootless true
+  when: minikube_rootless
+
+- name: Informar instrução para iniciar o cluster manualmente
+  debug:
+    msg: "Instalação realizada. Execute o comando: minikube start --driver=podman --container-runtime=cri-o --cni=calico"
+
+#- name: Iniciar cluster Minikube
+#  command: >
+#    minikube start
+#    --driver={{ minikube_driver }}
+#    --container-runtime={{ minikube_runtime }}
+#    --cni={{ minikube_cni }}
+#    --profile={{ minikube_profile }}
+#  args:
+#    creates: "~/.minikube/profiles/{{ minikube_profile }}"
+
+# - name: Ativar addons úteis (opcional)
+#  command: minikube addons enable dashboard
+#  when: minikube_profile == "minikube"

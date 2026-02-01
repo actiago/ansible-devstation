@@ -1,9 +1,32 @@
-# Ignore Ansible temporary files
+# Ansible
 *.retry
-# Ignore log files
+*.fact
 *.log
-# Ignore secrets
-secrets.yml
-# Ignore virtual environments
-venv/
+ansible_collections/
 
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+
+# Secrets
+secrets.yml
+*.pem
+id_rsa
+id_rsa.pub
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# OS
+.directory

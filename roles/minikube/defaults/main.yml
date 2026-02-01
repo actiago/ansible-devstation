@@ -1,0 +1,10 @@
+---
+minikube_version: "latest"
+minikube_driver: "podman"
+minikube_runtime: "cri-o"
+minikube_cni: "calico"
+minikube_rootless: true
+minikube_profile: "minikube"
+# minikube_cpus: 2
+# minikube_memory: "4096"
+# minikube_disk: "20g"
