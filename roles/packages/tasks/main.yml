@@ -12,6 +12,7 @@
       - git
       - curl
       - neovim
+      - bash-completion
       - htop
       - zsh
       - ansible
@@ -25,7 +26,6 @@
       - masscan
       - ncdu
       - nmap
-      - neofetch
       - newsboat
       - openssl
       - podman
@@ -35,7 +35,6 @@
       - sl
       - tig
       - xclip
-      - tilix
       - tmux
       - zsh
       - whois
@@ -45,10 +44,6 @@
       - make
       - tree
       - nginx
+      - awscli2
+      - stow
     state: present
-
-- name: Instala Python Virtual Env Wrapper
-  become: true
-  pip:
-    name: virtualenvwrapper
-    executable: pip3

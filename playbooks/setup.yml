@@ -1,4 +1,4 @@
-- name: Provisionar Desktop Linux
+- name: Provisionar Fedora Server
   hosts: local
   become: true
   roles:
@@ -6,3 +6,5 @@
       tags: packages
     - role: dotfiles
       tags: dotfiles
+    - role: minikube
+      tags: minikube
