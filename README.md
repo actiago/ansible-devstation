@@ -45,7 +45,11 @@ Sets up a local Kubernetes cluster using Minikube with the Podman driver and CRI
 - Configures Minikube for rootless execution (if enabled).
 
 ### `dotfiles`
-*Currently a placeholder.* Intended for managing user configuration files.
+Manages user configuration files from an external repository [actiago/dotfiles](https://github.com/actiago/dotfiles) using GNU Stow.
+- Clones the external dotfiles repository to `~/.dotfiles`.
+- Runs the repository's `install.sh` script, which creates symlinks for `bash`, `git`, `nvim`, `tmux`, `vim`, `zsh`, and `alacritty` configurations.
+- Automatically backs up any existing files before creating the symlinks.
+- Configurable via `dotfiles_repo`, `dotfiles_version`, and `dotfiles_dest` variables.
 
 ## 💡 Usage Tips
 
@@ -60,5 +64,4 @@ Available tags correspond to the role names: `packages`, `minikube`, `dotfiles`.
 
 ## 📝 ToDo
 
-- [ ] Add `dotfiles` role implementation.
 - [ ] Add role for pip package installation (avoiding `become: true`).

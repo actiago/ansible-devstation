@@ -1,0 +1,31 @@
+---
+- name: Garantir que o GNU Stow esteja instalado
+  become: true
+  package:
+    name: stow
+    state: present
+
+- name: Clonar repositório de dotfiles
+  become: false
+  git:
+    repo: "{{ dotfiles_repo }}"
+    version: "{{ dotfiles_version }}"
+    dest: "{{ dotfiles_dest }}"
+    force: yes
+
+- name: Executar instalador de dotfiles
+  become: false
+  command: bash install.sh
+  args:
+    chdir: "{{ dotfiles_dest }}"
+
+- name: Informar pós-instalação manual
+  become: false
+  debug:
+    msg: |
+      Dotfiles aplicados com sucesso via GNU Stow.
+
+      Pós-instalação manual recomendada (veja README do repositório de dotfiles):
+        - Tmux:   git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
+        - Zsh:    Instalar Oh My Zsh + Powerlevel10k (~/.oh-my-zsh/custom/themes/powerlevel10k)
+        - Neovim: Instalar vim-plug e rodar :PlugInstall

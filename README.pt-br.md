@@ -45,7 +45,11 @@ Configura um cluster Kubernetes local usando Minikube com o driver Podman e runt
 - Configura o Minikube para execução rootless (se habilitado).
 
 ### `dotfiles`
-*Atualmente um placeholder.* Destinado ao gerenciamento de arquivos de configuração do usuário.
+Gerencia os arquivos de configuração do usuário a partir do repositório externo [actiago/dotfiles](https://github.com/actiago/dotfiles) usando GNU Stow.
+- Clona o repositório externo de dotfiles para `~/.dotfiles`.
+- Executa o script `install.sh` do repositório, que cria symlinks para as configurações de `bash`, `git`, `nvim`, `tmux`, `vim`, `zsh` e `alacritty`.
+- Faz backup automático de arquivos existentes antes de criar os symlinks.
+- Configurável através das variáveis `dotfiles_repo`, `dotfiles_version` e `dotfiles_dest`.
 
 ## 💡 Dicas de Uso
 
@@ -60,5 +64,4 @@ Tags disponíveis correspondem aos nomes das roles: `packages`, `minikube`, `dot
 
 ## 📝 ToDo
 
-- [ ] Adicionar implementação da role `dotfiles`.
 - [ ] Adicionar role para instalação de pacotes pip (evitando `become: true`).

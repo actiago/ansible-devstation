@@ -1,0 +1,5 @@
+---
+# Repositório externo de dotfiles gerenciados com GNU Stow
+dotfiles_repo: https://github.com/actiago/dotfiles.git
+dotfiles_version: master
+dotfiles_dest: "{{ ansible_env.HOME }}/.dotfiles"
