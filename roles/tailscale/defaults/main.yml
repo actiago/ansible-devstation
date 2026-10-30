@@ -1,0 +1,14 @@
+---
+# Tailscale com repositório oficial (a versão dos repos da distro costuma ser antiga).
+tailscale_install: true
+tailscale_service_enabled: true
+
+# Autenticação automática. Deixe vazio para autenticar manualmente depois
+# (`sudo tailscale up`). Pode ser passado com --extra-vars ou via vault.
+tailscale_authkey: ""
+tailscale_up_args: "--ssh"
+
+# Sobrescreva para forçar o repositório: ubuntu | debian | fedora
+# (por padrão é detectado a partir da distro e do codename da base Ubuntu).
+tailscale_repo_flavour: ""
+tailscale_codename: ""

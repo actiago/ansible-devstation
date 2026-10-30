@@ -1,0 +1,32 @@
+---
+- name: Garantir que o alvo use APT (Debian/Ubuntu e derivados)
+  ansible.builtin.assert:
+    that: ansible_facts['pkg_mgr'] == 'apt'
+    fail_msg: >-
+      A role packages_debian é para sistemas baseados em APT
+      (detectado: {{ ansible_facts['distribution'] }} com pkg_mgr={{ ansible_facts['pkg_mgr'] }}).
+      Em Fedora use a role "packages_fedora".
+    success_msg: >-
+      APT detectado: {{ ansible_facts['distribution'] }}
+      {{ ansible_facts['distribution_version'] }} ({{ ansible_facts['distribution_release'] }})
+    quiet: true
+
+- name: Atualizar cache do APT
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: "{{ packages_debian_cache_valid_time }}"
+
+- name: Instalar pacotes essenciais (apt)
+  ansible.builtin.apt:
+    name: >-
+      {{ packages_debian_packages
+         + packages_debian_extra_packages
+         + packages_debian_desktop_packages }}
+    state: present
+    install_recommends: "{{ packages_debian_install_recommends }}"
+
+- name: Informar resumo da instalação
+  ansible.builtin.debug:
+    msg: >-
+      {{ packages_debian_packages | length }} pacotes essenciais aplicados via APT
+      em {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}.

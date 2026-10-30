@@ -1,0 +1,135 @@
+---
+- name: Garantir que a plataforma seja suportada
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['pkg_mgr'] in ['apt', 'dnf', 'dnf5']
+    fail_msg: >-
+      tailscale: gerenciador de pacotes não suportado
+      ({{ ansible_facts['distribution'] }} / {{ ansible_facts['pkg_mgr'] }}).
+      Suportados: apt (Debian/Ubuntu/derivados) e dnf (Fedora).
+    quiet: true
+
+# ---------------------------------------------------------------- Debian/Ubuntu
+- name: Detectar codename da base Ubuntu (vale para Zorin, Mint, Pop!_OS...)
+  when: ansible_facts['pkg_mgr'] == 'apt'
+  block:
+    - name: Ler /etc/os-release
+      ansible.builtin.slurp:
+        src: /etc/os-release
+      register: tailscale_os_release
+
+    - name: Definir repositório (ubuntu ou debian) e codename
+      ansible.builtin.set_fact:
+        tailscale_detected_ubuntu_codename: >-
+          {{ (tailscale_os_release.content | b64decode
+              | regex_findall('(?m)^UBUNTU_CODENAME=(\w+)') | first) | default('', true) }}
+        tailscale_detected_codename: "{{ ansible_facts['distribution_release'] }}"
+
+- name: Definir variáveis efetivas do repositório APT
+  when: ansible_facts['pkg_mgr'] == 'apt'
+  ansible.builtin.set_fact:
+    tailscale_apt_flavour: >-
+      {{ tailscale_repo_flavour if tailscale_repo_flavour | length > 0
+         else ('ubuntu' if tailscale_detected_ubuntu_codename | length > 0 else 'debian') }}
+    tailscale_apt_codename: >-
+      {{ tailscale_codename if tailscale_codename | length > 0
+         else (tailscale_detected_ubuntu_codename
+               if tailscale_detected_ubuntu_codename | length > 0
+               else tailscale_detected_codename) }}
+
+- name: Adicionar chave GPG da Tailscale
+  become: true
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/{{ tailscale_apt_flavour }}/{{ tailscale_apt_codename }}.noarmor.gpg"
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    mode: "0644"
+  when: ansible_facts['pkg_mgr'] == 'apt'
+  notify: Atualizar cache do APT (tailscale)
+
+- name: Adicionar repositório APT da Tailscale
+  become: true
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/{{ tailscale_apt_flavour }}/{{ tailscale_apt_codename }}.tailscale-keyring.list"
+    dest: /etc/apt/sources.list.d/tailscale.list
+    mode: "0644"
+  when: ansible_facts['pkg_mgr'] == 'apt'
+  notify: Atualizar cache do APT (tailscale)
+
+- name: Instalar Tailscale (apt)
+  become: true
+  ansible.builtin.apt:
+    name: tailscale
+    state: present
+    update_cache: true
+  when:
+    - ansible_facts['pkg_mgr'] == 'apt'
+    - tailscale_install | bool
+
+# ---------------------------------------------------------------------- Fedora
+- name: Adicionar repositório dnf da Tailscale
+  become: true
+  ansible.builtin.get_url:
+    url: https://pkgs.tailscale.com/stable/fedora/tailscale.repo
+    dest: /etc/yum.repos.d/tailscale.repo
+    mode: "0644"
+  when: ansible_facts['pkg_mgr'] in ['dnf', 'dnf5']
+
+- name: Instalar Tailscale (dnf)
+  become: true
+  ansible.builtin.dnf:
+    name: tailscale
+    state: present
+    disable_gpg_check: false
+  when:
+    - ansible_facts['pkg_mgr'] in ['dnf', 'dnf5']
+    - tailscale_install | bool
+
+# ------------------------------------------------------------------- serviço
+- name: Habilitar e iniciar o tailscaled
+  become: true
+  ansible.builtin.systemd_service:
+    name: tailscaled
+    state: started
+    enabled: "{{ tailscale_service_enabled | bool }}"
+  when: tailscale_install | bool
+
+- name: Verificar estado da autenticação
+  ansible.builtin.command:
+    argv: [tailscale, status, --json]
+  register: tailscale_status
+  changed_when: false
+  failed_when: false
+  when: tailscale_authkey | length > 0
+
+- name: Autenticar no tailnet (tailscale up)
+  become: true
+  ansible.builtin.command:
+    argv: >-
+      {{ ['tailscale', 'up']
+         + (tailscale_up_args.split() if tailscale_up_args | length > 0 else [])
+         + ['--authkey', tailscale_authkey] }}
+  no_log: true
+  register: tailscale_up_result
+  changed_when: tailscale_up_result.rc == 0
+  failed_when: false
+  when:
+    - tailscale_authkey | length > 0
+    - "'NeedsLogin' in tailscale_status.stdout | default('')"
+
+- name: Avisar quando a autenticação falhar
+  ansible.builtin.debug:
+    msg: >-
+      tailscale: autenticação automática não concluída
+      ({{ tailscale_up_result.stderr | default('sem stderr') | trim }}).
+      Rode manualmente: sudo tailscale up
+  when:
+    - tailscale_authkey | length > 0
+    - tailscale_up_result.rc | default(0) != 0
+
+- name: Informar próximos passos
+  ansible.builtin.debug:
+    msg: >-
+      Tailscale instalado com repositório oficial
+      ({{ tailscale_apt_flavour | default('fedora') }}{{ '/' ~ tailscale_apt_codename if tailscale_apt_codename is defined else '' }}).
+      {{ 'Autentique com: sudo tailscale up' if tailscale_authkey | length == 0 else 'Autenticação automática configurada.' }}
+  when: tailscale_install | bool

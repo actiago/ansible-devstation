@@ -1,0 +1,101 @@
+---
+- name: Verificar dependências do podman-prune
+  become: false
+  ansible.builtin.shell: |
+    missing=""
+    for cmd in jq flock timeout bash; do
+      command -v "$cmd" >/dev/null 2>&1 || missing="$missing $cmd"
+    done
+    [ -z "$missing" ] || { echo "faltando:$missing"; exit 1; }
+    echo ok
+  args:
+    executable: /bin/bash
+  register: podman_prune_deps
+  changed_when: false
+  failed_when: false
+
+- name: Falhar quando faltar dependência
+  ansible.builtin.assert:
+    that: podman_prune_deps.rc == 0
+    fail_msg: >-
+      Dependências ausentes para a limpeza automática do Podman
+      ({{ podman_prune_deps.stdout | trim }}). Instale com:
+      sudo dnf install jq util-linux-core bash
+    success_msg: Dependências do podman-prune presentes.
+
+- name: Criar diretório de binários do usuário
+  become: false
+  ansible.builtin.file:
+    path: "{{ podman_prune_bin_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Criar diretório de logs do podman-prune
+  become: false
+  ansible.builtin.file:
+    path: "{{ podman_prune_log_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: Instalar script de limpeza do Podman
+  become: false
+  ansible.builtin.copy:
+    src: podman-prune.sh
+    dest: "{{ podman_prune_bin }}"
+    mode: "0755"
+
+- name: Agendar limpeza do Podman no crontab do usuário
+  become: false
+  ansible.builtin.cron:
+    name: "{{ podman_prune_cron_name }}"
+    minute: "{{ podman_prune_cron_minute }}"
+    hour: "{{ podman_prune_cron_hour }}"
+    day: "{{ podman_prune_cron_day }}"
+    month: "{{ podman_prune_cron_month }}"
+    weekday: "{{ podman_prune_cron_weekday }}"
+    job: "{{ podman_prune_command }}"
+    state: "{{ 'present' if podman_prune_enabled | bool else 'absent' }}"
+
+- name: Diagnosticar Podman (podman-prune --doctor)
+  become: false
+  ansible.builtin.command:
+    argv:
+      - "{{ podman_prune_bin }}"
+      - "--doctor"
+  register: podman_prune_doctor
+  changed_when: false
+  failed_when: false
+  when: podman_prune_verify | bool
+
+- name: Mostrar diagnóstico do Podman
+  ansible.builtin.debug:
+    var: podman_prune_doctor.stdout_lines
+  when:
+    - podman_prune_verify | bool
+    - podman_prune_doctor.stdout_lines is defined
+
+- name: Rodar limpeza em modo dry-run
+  become: false
+  ansible.builtin.command:
+    argv:
+      - "{{ podman_prune_bin }}"
+      - "--dry-run"
+      - "--verbose"
+  register: podman_prune_dry
+  changed_when: false
+  failed_when: false
+  when: podman_prune_dry_run | bool
+
+- name: Mostrar relatório do dry-run
+  ansible.builtin.debug:
+    var: podman_prune_dry.stdout_lines
+  when: podman_prune_dry_run | bool
+
+- name: Informar agendamento e política de retenção
+  ansible.builtin.debug:
+    msg: >-
+      Limpeza automática do Podman {{ 'agendada' if podman_prune_enabled | bool else 'desabilitada' }}
+      ({{ podman_prune_when }} — "{{ podman_prune_cron_name }}").
+      Retenção: containers parados há >= {{ podman_prune_keep_containers_hours }}h,
+      imagens não usadas com >= {{ podman_prune_keep_images_days }} dias.
+      Log: {{ podman_prune_log }}

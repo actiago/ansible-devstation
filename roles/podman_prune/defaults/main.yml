@@ -1,0 +1,58 @@
+---
+# Limpeza automática do Podman (containers parados, imagens não utilizadas e
+# cache de build). O agendamento vai para o crontab do usuário — que deve ser o
+# mesmo que usa o Podman rootless; por isso as tarefas usam become: false.
+podman_prune_enabled: true
+podman_prune_bin_dir: "{{ ansible_env.HOME }}/.local/bin"
+podman_prune_log_dir: "{{ ansible_env.HOME }}/.local/state/podman-prune"
+podman_prune_cron_name: "podman-prune: limpeza de containers e imagens"
+
+# Retenção: nada mais recente que isto é removido
+podman_prune_keep_containers_hours: 24
+podman_prune_keep_images_days: 30
+podman_prune_build_cache: true
+podman_prune_prune_volumes: false   # ATENÇÃO: apaga volumes sem container (dados!)
+podman_prune_prune_networks: false
+
+# Tempo máximo por chamada ao podman (evita cron pendurado)
+podman_prune_timeout: 120
+
+# Agendamento (cron): 04:17, todo dia
+podman_prune_cron_minute: "17"
+podman_prune_cron_hour: "4"
+podman_prune_cron_day: "*"
+podman_prune_cron_month: "*"
+podman_prune_cron_weekday: "*"
+
+# Verificações durante o provisionamento (não removem nada)
+podman_prune_verify: true    # roda --doctor e mostra o diagnóstico
+podman_prune_dry_run: false  # roda --dry-run e mostra o relatório
+
+podman_prune_bin: "{{ podman_prune_bin_dir }}/podman-prune.sh"
+podman_prune_log: "{{ podman_prune_log_dir }}/podman-prune.log"
+
+podman_prune_args_list:
+  - --quiet
+  - --keep-containers-hours
+  - "{{ podman_prune_keep_containers_hours }}"
+  - --keep-images-days
+  - "{{ podman_prune_keep_images_days }}"
+  - --timeout
+  - "{{ podman_prune_timeout }}"
+  - --log
+  - "{{ podman_prune_log }}"
+
+podman_prune_optional_args: >-
+  {{ (['--volumes'] if podman_prune_prune_volumes | bool else [])
+     + (['--networks'] if podman_prune_prune_networks | bool else [])
+     + ([] if podman_prune_build_cache | bool else ['--no-build-cache']) }}
+
+podman_prune_args: "{{ (podman_prune_args_list + podman_prune_optional_args) | join(' ') }}"
+
+podman_prune_command: >-
+  {{ podman_prune_bin }} {{ podman_prune_args }}
+  >> {{ podman_prune_log_dir }}/cron.err 2>&1
+
+# 04:17 — usado apenas nas mensagens
+podman_prune_when: >-
+  {{ '%02d:%02d' | format(podman_prune_cron_hour | int, podman_prune_cron_minute | int) }}

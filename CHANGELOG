@@ -1,3 +1,17 @@
+## 0.4.0
+
+- Adicionada role `packages_debian`: equivalente da role `packages` para Debian/Ubuntu e derivados (detecção via `pkg_mgr == apt`), com nomes do APT e `buildah`/`cron` para o `podman_prune`
+- Adicionada role `tailscale`: instala a Tailscale pelo repositório oficial no Fedora e no Debian/Ubuntu, com detecção de codename (derivados como Zorin OS) e autenticação automática opcional
+- Novo playbook `playbooks/setup-debian.yml`; `playbooks/setup.yml` continua como caminho Fedora e agora inclui a role `tailscale`
+- Role `packages` renomeada para `packages_fedora` (simetria com `packages_debian`); a tag `packages` foi mantida nos playbooks
+
+## 0.3.0
+
+- Adicionada role `podman_prune`: limpeza automática de containers parados, imagens não utilizadas e cache de build do Podman, agendada no crontab do usuário
+- Script `podman-prune.sh` com retenção configurável, `--dry-run`, `--doctor` (diagnóstico), lock contra execuções simultâneas, timeout por chamada ao podman e log com rotação
+- Volumes e redes só são limpos por opção explícita (`podman_prune_prune_volumes` / `podman_prune_prune_networks`)
+- Role `packages` ampliada com 20 ferramentas identificadas no ambiente local (age, bashtop, cmus, fdupes, flatpak, gh, gnupg2, golang, graphviz, httpie, ImageMagick, openssh-server, podman-compose, poppler-utils, pre-commit, python3-img2pdf, rclone, rmlint, syncthing, wget); lista reordenada e `zsh` duplicado removido
+
 ## 0.2.0
 
 - Implementado role dotfiles com gerenciamento via repositório externo (actiago/dotfiles) e GNU Stow

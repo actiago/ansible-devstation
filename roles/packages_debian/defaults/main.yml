@@ -1,0 +1,75 @@
+---
+# Pacotes essenciais para estações Debian/Ubuntu e derivados (Zorin, Mint, Pop!_OS...).
+# Espelha a intenção da role `packages_fedora`, com os nomes do APT.
+# Omissões conscientes: `awscli2` (não existe no APT — use o instalador oficial da
+# AWS) e `newsboat` (ausente nos repositórios de noble/Zorin).
+packages_debian_packages:
+  - age
+  - ansible
+  - bash-completion
+  - bashtop
+  - buildah            # cache de build do podman-prune
+  - cmus
+  - cron               # podman-prune agenda via crontab
+  - curl
+  - fail2ban
+  - fdupes
+  - figlet
+  - flatpak
+  - gh
+  - git
+  - gnupg
+  - golang-go
+  - gopass
+  - graphviz
+  - htop
+  - httpie
+  - ifstat
+  - iftop
+  - imagemagick
+  - img2pdf
+  - iotop
+  - jq
+  - keepassxc
+  - lynx
+  - make
+  - masscan
+  - mtr-tiny
+  - ncdu
+  - neovim
+  - nginx
+  - nmap
+  - openssh-server
+  - openssl
+  - podman
+  - podman-compose
+  - poppler-utils
+  - pre-commit
+  - python3-pip
+  - rclone
+  - restic
+  - rmlint
+  - sl
+  - stow
+  - strace
+  - syncthing
+  - tig
+  - tmux
+  - tree
+  - wget
+  - whois
+  - xclip
+  - zsh
+
+# Extras específicos do site (ex.: awscli2 não existe no APT: use o instalador oficial)
+packages_debian_extra_packages: []
+
+# Pacotes de desktop (não instalados por padrão em servidor)
+# ex.: [wl-clipboard, xsel, alacritty]
+packages_debian_desktop_packages: []
+
+# Janela de validade do `apt-get update` (segundos)
+packages_debian_cache_valid_time: 3600
+
+# false = instalação enxuta (equivalente ao comportamento do dnf sem weak deps)
+packages_debian_install_recommends: true

@@ -1,10 +1,22 @@
 - name: Provisionar Fedora Server
   hosts: local
   become: true
+  pre_tasks:
+    - name: Verificar que o alvo é baseado em RedHat/Fedora
+      ansible.builtin.assert:
+        that: ansible_facts['os_family'] == 'RedHat'
+        fail_msg: >-
+          Este playbook é o caminho Fedora (detectado: {{ ansible_facts['distribution'] }}).
+          Para Debian/Ubuntu e derivados use: ansible-playbook playbooks/setup-debian.yml -K
+        quiet: true
   roles:
-    - role: packages
+    - role: packages_fedora
       tags: packages
     - role: dotfiles
       tags: dotfiles
     - role: minikube
       tags: minikube
+    - role: podman_prune
+      tags: podman_prune
+    - role: tailscale
+      tags: tailscale

@@ -1,0 +1,5 @@
+---
+- name: Atualizar cache do APT (tailscale)
+  become: true
+  ansible.builtin.apt:
+    update_cache: true

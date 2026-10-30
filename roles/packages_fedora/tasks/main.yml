@@ -1,0 +1,70 @@
+---
+
+- name: Update DNF
+  dnf:
+    name: "*"
+    state: latest
+    update_cache: yes
+
+- name: Instalar pacotes essenciais
+  package:
+    name:
+      - age
+      - ansible
+      - awscli2
+      - bash-completion
+      - bashtop
+      - buildah
+      - cmus
+      - cronie
+      - curl
+      - fail2ban
+      - fdupes
+      - figlet
+      - flatpak
+      - gh
+      - git
+      - gnupg2
+      - golang
+      - gopass
+      - graphviz
+      - htop
+      - httpie
+      - ifstat
+      - iftop
+      - ImageMagick
+      - iotop
+      - jq
+      - keepassxc
+      - lynx
+      - make
+      - masscan
+      - mtr
+      - ncdu
+      - neovim
+      - newsboat
+      - nginx
+      - nmap
+      - openssh-server
+      - openssl
+      - podman
+      - podman-compose
+      - poppler-utils
+      - pre-commit
+      - python3-img2pdf
+      - python3-pip
+      - rclone
+      - restic
+      - rmlint
+      - sl
+      - stow
+      - strace
+      - syncthing
+      - tig
+      - tmux
+      - tree
+      - wget
+      - whois
+      - xclip
+      - zsh
+    state: present

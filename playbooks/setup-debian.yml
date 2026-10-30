@@ -1,0 +1,13 @@
+---
+- name: Provisionar Debian/Ubuntu (devstation)
+  hosts: local
+  become: true
+  roles:
+    - role: packages_debian
+      tags: packages
+    - role: dotfiles
+      tags: dotfiles
+    - role: tailscale
+      tags: tailscale
+    - role: podman_prune
+      tags: podman_prune
