@@ -1,3 +1,10 @@
+## 0.4.1
+
+- Playbooks divididos em duas fases: sistema (`become: true`) e usuário (`become: false`)
+- Corrigido `Permission denied: b'/root'` nas roles `dotfiles` e `podman_prune`: os facts eram coletados como root e `ansible_env.HOME` apontava para `/root`
+- Roles de usuário agora validam que não estão rodando como root, com mensagem explicando como corrigir o play
+- `dotfiles` deixou de instalar o GNU Stow no meio da fase de usuário (a role `packages_*` já instala) e passou a verificar a presença com instrução clara
+
 ## 0.4.0
 
 - Adicionada role `packages_debian`: equivalente da role `packages` para Debian/Ubuntu e derivados (detecção via `pkg_mgr == apt`), com nomes do APT e `buildah`/`cron` para o `podman_prune`

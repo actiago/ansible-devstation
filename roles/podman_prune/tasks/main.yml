@@ -1,6 +1,14 @@
 ---
+- name: Garantir execução como usuário final (não-root)
+  ansible.builtin.assert:
+    that: ansible_facts['user_id'] != 'root'
+    fail_msg: >-
+      A role podman_prune escreve em {{ podman_prune_bin_dir }} e no crontab do
+      usuário, então precisa rodar num play com become: false. Como root, os
+      caminhos derivados de ansible_env.HOME apontam para /root.
+    quiet: true
+
 - name: Verificar dependências do podman-prune
-  become: false
   ansible.builtin.shell: |
     missing=""
     for cmd in jq flock timeout bash; do
@@ -24,28 +32,24 @@
     success_msg: Dependências do podman-prune presentes.
 
 - name: Criar diretório de binários do usuário
-  become: false
   ansible.builtin.file:
     path: "{{ podman_prune_bin_dir }}"
     state: directory
     mode: "0755"
 
 - name: Criar diretório de logs do podman-prune
-  become: false
   ansible.builtin.file:
     path: "{{ podman_prune_log_dir }}"
     state: directory
     mode: "0700"
 
 - name: Instalar script de limpeza do Podman
-  become: false
   ansible.builtin.copy:
     src: podman-prune.sh
     dest: "{{ podman_prune_bin }}"
     mode: "0755"
 
 - name: Agendar limpeza do Podman no crontab do usuário
-  become: false
   ansible.builtin.cron:
     name: "{{ podman_prune_cron_name }}"
     minute: "{{ podman_prune_cron_minute }}"
@@ -57,7 +61,6 @@
     state: "{{ 'present' if podman_prune_enabled | bool else 'absent' }}"
 
 - name: Diagnosticar Podman (podman-prune --doctor)
-  become: false
   ansible.builtin.command:
     argv:
       - "{{ podman_prune_bin }}"
@@ -75,7 +78,6 @@
     - podman_prune_doctor.stdout_lines is defined
 
 - name: Rodar limpeza em modo dry-run
-  become: false
   ansible.builtin.command:
     argv:
       - "{{ podman_prune_bin }}"

@@ -1,13 +1,20 @@
 ---
-- name: Provisionar Debian/Ubuntu (devstation)
+# Fase 1 — sistema (root): pacotes, repositórios e serviços do SO.
+- name: Provisionar Debian/Ubuntu — sistema (root)
   hosts: local
   become: true
   roles:
     - role: packages_debian
       tags: packages
-    - role: dotfiles
-      tags: dotfiles
     - role: tailscale
       tags: tailscale
+
+# Fase 2 — usuário (não-root): tudo que escreve no home e no crontab do usuário.
+- name: Provisionar Debian/Ubuntu — usuário (não-root)
+  hosts: local
+  become: false
+  roles:
+    - role: dotfiles
+      tags: dotfiles
     - role: podman_prune
       tags: podman_prune

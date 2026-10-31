@@ -30,6 +30,21 @@ This repository contains Ansible playbooks and roles to automate the provisionin
    ansible-playbook playbooks/setup-debian.yml -K
    ```
 
+## 🔐 Root vs. non-root
+
+Each playbook runs **two plays**:
+
+1. **System play** (`become: true`) — packages, repositories and services: `packages_fedora`/`packages_debian`, `minikube`, `tailscale`.
+2. **User play** (`become: false`) — anything that writes into the user's home or user crontab: `dotfiles`, `podman_prune`.
+
+The split is not cosmetic: `ansible_env.HOME` comes from the facts of **that play**. In a play with `become: true` the facts are gathered as root, so `ansible_env.HOME` is `/root` — and a task with `become: false` would still build paths like `/root/.dotfiles`, failing with `Permission denied: b'/root'`. Gathering facts again in a non-root play fixes this, and every user-level role also asserts it is not running as root.
+
+Rules of thumb:
+
+- User-level roles belong in a `become: false` play and should assert `ansible_facts['user_id'] != 'root'`.
+- When root must write inside a user's home, use the module's ownership parameters (`owner:`/`group:`) or `ansible.builtin.cron` with `user:` instead of flipping `become` in the middle of a role.
+- Tags span both plays, so `--tag packages`, `--tag dotfiles` and `--tag podman_prune` keep working.
+
 ## 🛠 Features & Roles
 
 The playbook includes the following roles:

@@ -1,27 +1,42 @@
 ---
-- name: Garantir que o GNU Stow esteja instalado
-  become: true
-  package:
-    name: stow
-    state: present
+- name: Garantir execução como usuário final (não-root)
+  ansible.builtin.assert:
+    that: ansible_facts['user_id'] != 'root'
+    fail_msg: >-
+      A role dotfiles escreve em {{ dotfiles_dest }} e precisa rodar como o
+      usuário final, num play com become: false. Rodando como root, caminhos
+      derivados de ansible_env.HOME apontam para /root.
+    quiet: true
+
+- name: Verificar se o GNU Stow está disponível
+  ansible.builtin.command: stow --version
+  register: dotfiles_stow
+  changed_when: false
+  failed_when: false
+
+- name: Falhar quando o GNU Stow não estiver instalado
+  ansible.builtin.assert:
+    that: dotfiles_stow.rc == 0
+    fail_msg: >-
+      GNU Stow não encontrado. A instalação de pacotes é feita na fase root:
+      rode o playbook com --tag packages (as roles packages_fedora e
+      packages_debian instalam o stow).
+    quiet: true
 
 - name: Clonar repositório de dotfiles
-  become: false
-  git:
+  ansible.builtin.git:
     repo: "{{ dotfiles_repo }}"
     version: "{{ dotfiles_version }}"
     dest: "{{ dotfiles_dest }}"
-    force: yes
+    force: true
 
 - name: Executar instalador de dotfiles
-  become: false
-  command: bash install.sh
+  ansible.builtin.command: bash install.sh
   args:
     chdir: "{{ dotfiles_dest }}"
 
 - name: Informar pós-instalação manual
-  become: false
-  debug:
+  ansible.builtin.debug:
     msg: |
       Dotfiles aplicados com sucesso via GNU Stow.
 

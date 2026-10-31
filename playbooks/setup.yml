@@ -1,4 +1,6 @@
-- name: Provisionar Fedora Server
+---
+# Fase 1 — sistema (root): pacotes, repositórios e serviços do SO.
+- name: Provisionar Fedora — sistema (root)
   hosts: local
   become: true
   pre_tasks:
@@ -12,11 +14,19 @@
   roles:
     - role: packages_fedora
       tags: packages
-    - role: dotfiles
-      tags: dotfiles
     - role: minikube
       tags: minikube
-    - role: podman_prune
-      tags: podman_prune
     - role: tailscale
       tags: tailscale
+
+# Fase 2 — usuário (não-root): tudo que escreve no home e no crontab do usuário.
+# Play separado de propósito: os facts são coletados DE NOVO sem become, então
+# ansible_env.HOME aponta para o home do usuário e não para /root.
+- name: Provisionar Fedora — usuário (não-root)
+  hosts: local
+  become: false
+  roles:
+    - role: dotfiles
+      tags: dotfiles
+    - role: podman_prune
+      tags: podman_prune
